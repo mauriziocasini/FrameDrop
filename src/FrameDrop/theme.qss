@@ -1,8 +1,26 @@
-MainStudioWindow, QWidget {
+MainStudioWindow {
     background-color: #181a24;
+}
+
+QWidget {
     color: #cdd6f4;
     font-family: "Segoe UI";
     font-size: 9pt;
+}
+
+QWidget#Form,
+QWidget#page,
+QWidget#page_2 {
+    background-color: transparent;
+}
+
+QLabel#titleLabel {
+    color: #89b4fa;
+    padding-bottom: 2px;
+}
+
+QLabel#subtitleLabel {
+    color: #a6adc8;
 }
 
 QGroupBox {
@@ -10,7 +28,7 @@ QGroupBox {
     border: 1px solid rgb(38, 50, 70);
     border-radius: 10px;
     margin-top: 10px;
-    padding: 12px 10px 10px 10px;
+    padding: 14px 12px 12px 12px;
     font-weight: bold;
 }
 
@@ -27,20 +45,20 @@ QLineEdit, QComboBox, QSpinBox {
     color: #cdd6f4;
     border: 1px solid rgb(40, 60, 80);
     border-radius: 7px;
-    padding: 5px 8px;
-    min-height: 20px;
+    padding: 6px 9px;
+    min-height: 22px;
     selection-background-color: rgb(40, 60, 80);
     selection-color: #cdd6f4;
 }
 
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus {
-    border: 1.5px solid #89b4fa;
+    border: 2px solid #89b4fa;
     background-color: rgba(22, 24, 32, 240);
 }
 
 QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled {
-    color: rgba(205, 214, 244, 0.35);
-    border-color: rgba(137, 180, 250, 0.14);
+    color: rgba(205, 214, 244, 89);
+    border-color: rgba(137, 180, 250, 36);
     background-color: rgba(17, 17, 27, 120);
 }
 
@@ -69,9 +87,9 @@ QPushButton {
 }
 
 QPushButton:hover {
-    background-color: rgb(25, 36, 25);
-    border-color: #a6e3a1;
-    color: #a6e3a1;
+    background-color: rgb(36, 48, 66);
+    border-color: #89b4fa;
+    color: #cdd6f4;
 }
 
 QPushButton:pressed {
@@ -85,6 +103,36 @@ QPushButton:disabled {
     background-color: rgb(11, 12, 16);
 }
 
+QPushButton#run_btn {
+    background-color: #89b4fa;
+    color: #11111b;
+    border-color: #89b4fa;
+    padding: 8px 18px;
+}
+
+QPushButton#run_btn:hover {
+    background-color: #a6c8ff;
+    border-color: #a6c8ff;
+    color: #11111b;
+}
+
+QPushButton#run_btn:disabled {
+    background-color: rgb(24, 30, 40);
+    color: rgb(100, 105, 120);
+    border-color: rgb(38, 50, 70);
+}
+
+QPushButton#stop_btn {
+    color: #f38ba8;
+    border-color: rgba(243, 139, 168, 140);
+}
+
+QFrame#frameResolution {
+    background-color: rgba(17, 17, 27, 100);
+    border: 1px solid rgba(64, 90, 120, 140);
+    border-radius: 8px;
+}
+
 QCheckBox {
     spacing: 7px;
     color: #cdd6f4;
@@ -94,7 +142,7 @@ QCheckBox::indicator {
     width: 15px;
     height: 15px;
     border-radius: 4px;
-    border: 1.5px solid rgb(64, 90, 120);
+    border: 2px solid rgb(64, 90, 120);
     background-color: rgb(15, 15, 20);
 }
 
@@ -108,18 +156,18 @@ QCheckBox::indicator:checked {
 }
 
 QCheckBox::indicator:disabled {
-    border-color: rgba(137, 180, 250, 0.16);
+    border-color: rgba(137, 180, 250, 41);
     background-color: rgba(17, 17, 27, 110);
 }
 
 QProgressBar {
     background-color: rgba(17, 17, 27, 220);
-    border: 1px solid rgba(137, 180, 250, 0.35);
+    border: 1px solid rgba(137, 180, 250, 89);
     border-radius: 8px;
     text-align: center;
     color: #cdd6f4;
     font-weight: bold;
-    min-height: 18px;
+    min-height: 22px;
 }
 
 QProgressBar::chunk {
@@ -145,12 +193,12 @@ QMenu::item {
 }
 
 QMenu::item:selected {
-    background-color: rgba(137, 180, 250, 0.14);
+    background-color: rgba(137, 180, 250, 36);
     color: #89b4fa;
 }
 
 QMenu::item:disabled {
-    color: rgba(205, 214, 244, 0.35);
+    color: rgba(205, 214, 244, 89);
     background-color: transparent;
 }
 
@@ -161,19 +209,19 @@ QMenu::indicator {
 }
 
 QMenu::indicator:non-exclusive:unchecked {
-    border: 1.5px solid rgb(60, 80, 112);
+    border: 2px solid rgb(60, 80, 112);
     border-radius: 4px;
     background-color: rgb(15, 17, 22);
 }
 
 QMenu::indicator:non-exclusive:checked {
-    border: 1.5px solid #89b4fa;
+    border: 2px solid #89b4fa;
     border-radius: 4px;
     background-color: #89b4fa;
 }
 
 QMenu::indicator:exclusive:unchecked {
-    border: 1.5px solid rgb(60, 80, 112);
+    border: 2px solid rgb(60, 80, 112);
     border-radius: 7px;
     background-color: rgb(15, 17, 22);
 }
