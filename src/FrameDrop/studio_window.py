@@ -1,0 +1,247 @@
+#!/usr/bin/env python
+# -*- coding:utf-8 -*-
+#
+# Maurizio Casini
+#
+import os
+from PySide6.QtCore import Signal, Qt, QRectF, QPointF
+from PySide6.QtGui import QPainter, QPainterPath, QLinearGradient, QColor, QPen
+from PySide6.QtWidgets import (
+    QWidget, QVBoxLayout, QFileDialog, QMessageBox, QLayout
+)
+from PySide6.QtUiTools import QUiLoader
+
+from .ffmpeg_worker import RES_PRESETS, inspect_media_source
+
+
+class MainStudioWindow(QWidget):
+    """Finestra principale per configurare sequenze immagini o export video."""
+    settings_changed = Signal()
+    file_submitted = Signal(str)
+    cancel_requested = Signal()
+
+    def __init__(self, settings: dict):
+        super().__init__()
+        self.settings = settings
+        self._syncing_aspect = False
+        self.setWindowTitle("Video Sequencer & Exporter (FFmpeg)")
+        self.setMinimumWidth(460)
+        self._build_ui()
+        self.sync_from_settings()
+
+        self.info = {}
+
+    def _build_ui(self):
+        loader = QUiLoader()
+        self.ui = loader.load(f"{os.path.dirname(__file__)}/ui/interface.ui")
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)  # Remove margins if it's a tight title bar
+        layout.addWidget(self.ui)
+
+        for name in dir(self.ui):
+            obj = getattr(self.ui, name)
+
+            if isinstance(obj, (QWidget, QLayout)):
+                setattr(self, name, obj)
+
+        self.path_edit.setPlaceholderText("Seleziona un video oppure trascinalo sul cerchio...")
+        self.browse_btn.clicked.connect(self._browse_file)
+        self.browse_dir_btn.clicked.connect(self._browse_folder)
+        self.comboBoxOutputType.currentIndexChanged.connect(self._on_tab_changed)
+
+        self.img_format_combo.addItems(["png", "jpg", "webp"])
+        self.vid_format_combo.addItems(["mp4", "mov", "mkv", "avi"])
+        self.codec_combo.addItems(["libx264", "libx265", "prores", "mjpeg"])
+        self.keep_audio_chk.setChecked(True)
+        self.fps_spin.setRange(0, 120)
+        self.fps_spin.setSpecialValueText("source")
+        self.res_preset_combo.addItems(list(RES_PRESETS))
+        self.res_preset_combo.currentTextChanged.connect(self._toggle_custom_res)
+
+        self.width_spin.setRange(16, 8192)
+        self.width_spin.setValue(1920)
+        self.height_spin.setValue(1080)
+        self.keep_aspect_chk.setChecked(True)
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(0)
+        self.run_btn.clicked.connect(self._on_run_clicked)
+        self.stop_btn.setEnabled(False)
+        self.stop_btn.clicked.connect(self.cancel_requested.emit)
+        self.hide_btn.clicked.connect(self.hide)
+
+        self.img_format_combo.currentTextChanged.connect(self._apply_to_settings)
+        self.prefix_edit.textChanged.connect(self._apply_to_settings)
+        self.vid_format_combo.currentTextChanged.connect(self._apply_to_settings)
+        self.codec_combo.currentTextChanged.connect(self._apply_to_settings)
+        self.keep_audio_chk.toggled.connect(self._apply_to_settings)
+        self.fps_spin.valueChanged.connect(self._apply_to_settings)
+        self.res_preset_combo.currentTextChanged.connect(self._apply_to_settings)
+        self.width_spin.valueChanged.connect(self._on_width_changed)
+        self.height_spin.valueChanged.connect(self._on_height_changed)
+        self.keep_aspect_chk.toggled.connect(self._on_keep_aspect_toggled)
+        self.open_folder_chk.toggled.connect(self._apply_to_settings)
+        self.notify_chk.toggled.connect(self._apply_to_settings)
+        self.path_edit.textChanged.connect(lambda _t: self.refresh_source_info())
+        self.fps_spin.valueChanged.connect(lambda _v: self.refresh_source_info())
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        rect = QRectF(0.5, 0.5, self.width() - 1.0, self.height() - 1.0)
+        top_grad = QLinearGradient(QPointF(rect.topLeft()), QPointF(rect.bottomLeft()))
+        top_grad.setColorAt(0.0, QColor(0, 0, 0, 32))
+        top_grad.setColorAt(0.22, QColor(0, 0, 0, 12))
+        top_grad.setColorAt(1.0, QColor(24, 26, 36, 255))
+
+        path = QPainterPath()
+        path.addRect(rect)
+        painter.fillPath(path, top_grad)
+
+        painter.setPen(QPen(QColor(137, 180, 250, 70), 1.0))
+        painter.drawRect(rect)
+        super().paintEvent(event)
+
+    def _current_ratio(self) -> float:
+        w = max(1, int(self.settings.get("custom_width", self.width_spin.value())))
+        h = max(1, int(self.settings.get("custom_height", self.height_spin.value())))
+        return w / h
+
+    def _on_keep_aspect_toggled(self, checked: bool):
+        if checked:
+            self.settings["aspect_ratio"] = max(0.01, self.width_spin.value() / max(1, self.height_spin.value()))
+        self._apply_to_settings()
+
+    def _on_width_changed(self, new_w: int):
+        if self._syncing_aspect:
+            self._apply_to_settings()
+            return
+        if self.keep_aspect_chk.isChecked():
+            ratio = float(self.settings.get("aspect_ratio") or self._current_ratio())
+            new_h = max(16, min(8192, round(new_w / max(0.01, ratio))))
+            self._syncing_aspect = True
+            self.height_spin.setValue(new_h)
+            self._syncing_aspect = False
+        self._apply_to_settings()
+
+    def _on_height_changed(self, new_h: int):
+        if self._syncing_aspect:
+            self._apply_to_settings()
+            return
+        if self.keep_aspect_chk.isChecked():
+            ratio = float(self.settings.get("aspect_ratio") or self._current_ratio())
+            new_w = max(16, min(8192, round(new_h * max(0.01, ratio))))
+            self._syncing_aspect = True
+            self.width_spin.setValue(new_w)
+            self._syncing_aspect = False
+        self._apply_to_settings()
+
+    def _toggle_custom_res(self, preset: str):
+        enabled = preset == "custom"
+        self.width_spin.setEnabled(enabled)
+        self.height_spin.setEnabled(enabled)
+        self.keep_aspect_chk.setEnabled(enabled)
+
+    def _on_tab_changed(self, idx: int):
+        self.settings["mode"] = "video" if idx == 1 else "images"
+        self.stackedWidget.setCurrentIndex(idx)
+        self.settings_changed.emit()
+
+    def _apply_to_settings(self):
+        # self.settings["mode"] = "video" if self.tabs.currentIndex() == 1 else "images"
+        self.settings["mode"] = "video" if self.comboBoxOutputType.currentIndex() == 1 else "images"
+        self.settings["image_format"] = self.img_format_combo.currentText()
+        self.settings["image_prefix"] = self.prefix_edit.text()
+        self.settings["video_format"] = self.vid_format_combo.currentText()
+        self.settings["video_codec"] = self.codec_combo.currentText()
+        self.settings["keep_audio"] = self.keep_audio_chk.isChecked()
+        self.settings["video_fps"] = self.fps_spin.value()
+        self.settings["res_preset"] = self.res_preset_combo.currentText()
+        self.settings["custom_width"] = self.width_spin.value()
+        self.settings["custom_height"] = self.height_spin.value()
+        self.settings["keep_aspect"] = self.keep_aspect_chk.isChecked()
+        self.settings["open_folder"] = self.open_folder_chk.isChecked()
+        self.settings["notify"] = self.notify_chk.isChecked()
+        self.settings_changed.emit()
+
+    def sync_from_settings(self):
+        self.blockSignals(True)
+        self._syncing_aspect = True
+        self.comboBoxOutputType.setCurrentIndex(1 if self.settings.get("mode") == "video" else 0)
+        self.img_format_combo.setCurrentText(self.settings.get("image_format", "png"))
+        self.prefix_edit.setText(self.settings.get("image_prefix", "frame"))
+        self.vid_format_combo.setCurrentText(self.settings.get("video_format", "mp4"))
+        self.codec_combo.setCurrentText(self.settings.get("video_codec", "libx264"))
+        self.keep_audio_chk.setChecked(bool(self.settings.get("keep_audio", True)))
+        self.fps_spin.setValue(int(self.settings.get("video_fps", 0)))
+
+        w = int(self.settings.get("custom_width", 1920))
+        h = int(self.settings.get("custom_height", 1080))
+        if "aspect_ratio" not in self.settings:
+            self.settings["aspect_ratio"] = w / max(1, h)
+
+        preset = self.settings.get("res_preset", "source")
+        self.res_preset_combo.setCurrentText(preset)
+        self.width_spin.setValue(w)
+        self.height_spin.setValue(h)
+        self.keep_aspect_chk.setChecked(bool(self.settings.get("keep_aspect", True)))
+        self.open_folder_chk.setChecked(bool(self.settings.get("open_folder", True)))
+        self.notify_chk.setChecked(bool(self.settings.get("notify", True)))
+        self._toggle_custom_res(preset)
+        self._syncing_aspect = False
+        self.blockSignals(False)
+
+    def _browse_file(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Seleziona file video",
+            "",
+            "File video (*.mp4 *.mov *.avi *.mkv *.webm *.flv *.wmv);;Tutti i file (*.*)"
+        )
+        if path:
+            self.path_edit.setText(path)
+
+    def _browse_folder(self):
+        folder = QFileDialog.getExistingDirectory(self, "Seleziona cartella sequenza immagini")
+        if folder:
+            self.path_edit.setText(folder)
+
+    def _on_run_clicked(self):
+        path = self.path_edit.text().strip()
+        if not path or (not os.path.isfile(path) and not os.path.isdir(path)):
+            QMessageBox.warning(self, "Sorgente mancante", "Seleziona un file video o una cartella sequenza valida.")
+            return
+        self._apply_to_settings()
+        self.file_submitted.emit(path)
+
+    def set_busy(self, busy: bool):
+        self.run_btn.setEnabled(not busy)
+        self.stop_btn.setEnabled(busy)
+
+    def set_progress(self, percent: int):
+        self.progress_bar.setValue(percent)
+
+    def set_source_path(self, path: str):
+        self.path_edit.setText(path)
+        self.refresh_source_info()
+
+    def refresh_source_info(self):
+        path = self.path_edit.text().strip()
+        out_fps = float(self.fps_spin.value() or 0)
+        self.info = inspect_media_source(path, default_fps=out_fps if out_fps > 0 else 24.0)
+
+        if not self.info["valid"]:
+            self.info_type_lbl.setText(self.info["summary"])
+            self.info_res_lbl.setText("-")
+            self.info_fps_lbl.setText("-")
+            self.info_frames_lbl.setText("-")
+            self.info_duration_lbl.setText("-")
+            return
+
+        kind_label = "Images sequence" if self.info["kind"] == "sequence" else "Video"
+        self.info_type_lbl.setText(f"{kind_label} ({self.info['format']})")
+        self.info_res_lbl.setText(f"{self.info['width']}x{self.info['height']}")
+        self.info_fps_lbl.setText(f"{self.info['fps']:.2f}")
+        self.info_frames_lbl.setText(str(self.info["frames"]))
+        self.info_duration_lbl.setText(f"{self.info['duration_sec']:.2f} s")

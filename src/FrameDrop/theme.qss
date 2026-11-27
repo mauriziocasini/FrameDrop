@@ -1,0 +1,197 @@
+MainStudioWindow, QWidget {
+    background-color: #181a24;
+    color: #cdd6f4;
+    font-family: "Segoe UI";
+    font-size: 9pt;
+}
+
+QGroupBox {
+    background-color: rgb(22, 28, 40);
+    border: 1px solid rgb(38, 50, 70);
+    border-radius: 10px;
+    margin-top: 10px;
+    padding: 12px 10px 10px 10px;
+    font-weight: bold;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 12px;
+    padding: 0 6px;
+    color: #89b4fa;
+}
+
+QLineEdit, QComboBox, QSpinBox {
+    background-color: rgba(17, 17, 27, 210);
+    color: #cdd6f4;
+    border: 1px solid rgb(40, 60, 80);
+    border-radius: 7px;
+    padding: 5px 8px;
+    min-height: 20px;
+    selection-background-color: rgb(40, 60, 80);
+    selection-color: #cdd6f4;
+}
+
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus {
+    border: 1.5px solid #89b4fa;
+    background-color: rgba(22, 24, 32, 240);
+}
+
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled {
+    color: rgba(205, 214, 244, 0.35);
+    border-color: rgba(137, 180, 250, 0.14);
+    background-color: rgba(17, 17, 27, 120);
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 22px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #181a24;
+    color: #cdd6f4;
+    border: 1px solid rgb(64, 90, 120);
+    border-radius: 8px;
+    selection-background-color: rgb(40, 60, 80);
+    selection-color: #a6e3a1;
+    padding: 4px;
+}
+
+QPushButton {
+    background-color: rgb(24, 30, 40);
+    color: #cdd6f4;
+    border: 1px solid rgb(64, 90, 120);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-weight: bold;
+}
+
+QPushButton:hover {
+    background-color: rgb(25, 36, 25);
+    border-color: #a6e3a1;
+    color: #a6e3a1;
+}
+
+QPushButton:pressed {
+    background-color: rgb(40, 60, 80);
+    border-color: #89b4fa;
+}
+
+QPushButton:disabled {
+    color: rgb(66, 70, 80);
+    border-color: rgb(24, 30, 40);
+    background-color: rgb(11, 12, 16);
+}
+
+QCheckBox {
+    spacing: 7px;
+    color: #cdd6f4;
+}
+
+QCheckBox::indicator {
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    border: 1.5px solid rgb(64, 90, 120);
+    background-color: rgb(15, 15, 20);
+}
+
+QCheckBox::indicator:hover {
+    border-color: #a6e3a1;
+}
+
+QCheckBox::indicator:checked {
+    background-color: #89b4fa;
+    border-color: #89b4fa;
+}
+
+QCheckBox::indicator:disabled {
+    border-color: rgba(137, 180, 250, 0.16);
+    background-color: rgba(17, 17, 27, 110);
+}
+
+QProgressBar {
+    background-color: rgba(17, 17, 27, 220);
+    border: 1px solid rgba(137, 180, 250, 0.35);
+    border-radius: 8px;
+    text-align: center;
+    color: #cdd6f4;
+    font-weight: bold;
+    min-height: 18px;
+}
+
+QProgressBar::chunk {
+    background-color: #89b4fa;
+    border-radius: 6px;
+    margin: 1px;
+}
+
+QMenu {
+    background-color: transparent;
+    color: #cdd6f4;
+    font-family: "Segoe UI";
+    font-size: 9pt;
+    padding: 4px;
+    border: none;
+}
+
+QMenu::item {
+    background-color: transparent;
+    padding: 4px 12px;
+    margin: 1px 2px;
+    border-radius: 4px;
+}
+
+QMenu::item:selected {
+    background-color: rgba(137, 180, 250, 0.14);
+    color: #89b4fa;
+}
+
+QMenu::item:disabled {
+    color: rgba(205, 214, 244, 0.35);
+    background-color: transparent;
+}
+
+QMenu::indicator {
+    width: 14px;
+    height: 14px;
+    left: 4px;
+}
+
+QMenu::indicator:non-exclusive:unchecked {
+    border: 1.5px solid rgb(60, 80, 112);
+    border-radius: 4px;
+    background-color: rgb(15, 17, 22);
+}
+
+QMenu::indicator:non-exclusive:checked {
+    border: 1.5px solid #89b4fa;
+    border-radius: 4px;
+    background-color: #89b4fa;
+}
+
+QMenu::indicator:exclusive:unchecked {
+    border: 1.5px solid rgb(60, 80, 112);
+    border-radius: 7px;
+    background-color: rgb(15, 17, 22);
+}
+
+QMenu::indicator:exclusive:checked {
+    border: 2px solid #89b4fa;
+    border-radius: 7px;
+    background-color: #89b4fa;
+}
+
+QMenu::separator {
+    height: 1px;
+    background-color: rgb(22, 28, 40);
+    margin: 4px 10px;
+}
+
+QMenu::right-arrow {
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+}

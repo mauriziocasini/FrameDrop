@@ -1,0 +1,16 @@
+# Pinned runtime downloads. Bootstrap reads this file.
+# Bump deliberately; do not switch back to GitHub "latest".
+
+PYTHON_PBS_TAG=20260901
+PYTHON_SERIES=3.12
+
+UV_VERSION=0.9.5
+
+# BtbN autobuild 2026-09-14 (static GPL)
+FFMPEG_RELEASE=autobuild-2026-09-30-13-08
+FFMPEG_LINUX64=ffmpeg-N-126549-ga51bb69b09-linux64-gpl.tar.xz
+FFMPEG_LINUXARM64=ffmpeg-N-126556-g639ee84952-linuxarm64-gpl.tar.xz
+FFMPEG_WIN64=ffmpeg-N-127021-ge0c94b2d1c-win64-gpl.zip
+FFMPEG_WINARM64=ffmpeg-N-126556-g639ee84952-winarm64-gpl.zip
+
+RIFE_TAG=20221029

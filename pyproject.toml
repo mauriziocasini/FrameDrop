@@ -1,0 +1,31 @@
+[project]
+name = "FrameDrop"
+version = "0.2.0"
+requires-python = ">=3.10"
+dependencies = [
+    "opencv-python>=4.8",
+    "numpy>=1.24",
+    "matplotlib>=3.8",
+    "rich>=13",
+    "PySide6>=6.6,<6.9",
+    "tqdm",
+    "loguru",
+    "Qt.py",
+    "pytesseract",
+    "scenedetect[opencv]",
+    "opentimelineio",
+    "PyOpenGL",
+    "OpenImageIO",
+    "av",
+    "pywin32"
+]
+
+[project.scripts]
+FrameDrop = "FrameDrop.main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+package = true
