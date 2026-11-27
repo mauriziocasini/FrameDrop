@@ -90,11 +90,13 @@ function Install-RuntimeFfmpeg {
 
     Write-Ok "ffmpeg installed: $FfExe"
 
-    $Version = (& $FfExe -version 2>&1 | Select-Object -First 1).ToString()
+    $OutputLines = & $FfExe -version 2>&1
 
     if ($LASTEXITCODE -ne 0) {
-        throw 'FFmpeg installation verification failed'
+        throw "FFmpeg installation verification failed (exit code: $LASTEXITCODE)"
     }
+
+    $Version = ($OutputLines | Select-Object -First 1).ToString()
 
     Write-Ok "ffmpeg installed: $Version"
 
