@@ -49,43 +49,91 @@ function New-RuntimeDirectory {
 
 function Get-Download {
     param(
-        [Parameter(Mandatory)][string]$Url,
-        [Parameter(Mandatory)][string]$OutFile,
-        [hashtable]$Headers = @{}
+        [Parameter(Mandatory)] [string]$Url,
+        [Parameter(Mandatory)] [string]$OutFile
     )
 
-    $Parent = Split-Path -Parent $OutFile
-
-    if ($Parent -and -not (Test-Path $Parent)) {
-        New-Item -ItemType Directory -Force -Path $Parent |
-            Out-Null
+    if (-not ([System.Management.Automation.PSTypeName]'System.Net.Http.HttpClient').Type) {
+        Add-Type -AssemblyName System.Net.Http -ErrorAction SilentlyContinue *>$null
     }
 
-    Write-Log "downloading $(Split-Path -Leaf $OutFile)"
+    $destDir = Split-Path -Parent $OutFile
+    if ($destDir -and -not (Test-Path -LiteralPath $destDir)) {
+        New-Item -ItemType Directory -Force -Path $destDir | Out-Null
+    }
+
+    Write-Log "downloading: $Url"
+
+    $barWidth  = 28
+    $fillChar  = [char]0x2588  # █
+    $emptyChar = [char]0x2591  # ░
+    $sw        = [System.Diagnostics.Stopwatch]::StartNew()
+    $http      = [System.Net.Http.HttpClient]::new()
+    $resp      = $null
 
     try {
-        Invoke-WebRequest `
-            -Uri $Url `
-            -OutFile $OutFile `
-            -UseBasicParsing `
-            -Headers $Headers `
-            -ErrorAction Stop
+        $resp = $http.GetAsync($Url, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+        [void]$resp.EnsureSuccessStatusCode()
+
+        $totalBytes = $resp.Content.Headers.ContentLength
+        $inStream   = $resp.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
+        $outStream  = [System.IO.File]::Create($OutFile)
+
+        try {
+            $buffer    = New-Object byte[] 65536
+            $readTotal = 0L
+            $lastPrint = -200L
+
+            while (($read = $inStream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                $outStream.Write($buffer, 0, $read)
+                $readTotal += $read
+
+                if (($sw.ElapsedMilliseconds - $lastPrint) -ge 120) {
+                    $mbDone = '{0:N1}' -f ($readTotal / 1MB)
+                    $speed  = if ($sw.Elapsed.TotalSeconds -gt 0) {
+                        '{0:N1} MB/s' -f (($readTotal / 1MB) / $sw.Elapsed.TotalSeconds)
+                    } else { '0.0 MB/s' }
+
+                    if ($totalBytes -and $totalBytes -gt 0) {
+                        $ratio   = [math]::Min(1.0, $readTotal / $totalBytes)
+                        $filled  = [int][math]::Round($ratio * $barWidth)
+                        $empty   = $barWidth - $filled
+                        $bar     = ($fillChar.ToString() * $filled) + ($emptyChar.ToString() * $empty)
+                        $pct     = '{0,5:N1}%' -f ($ratio * 100)
+                        $mbTotal = '{0:N1}' -f ($totalBytes / 1MB)
+                        Write-Host "`r  [$bar] $pct  $mbDone/$mbTotal MB  ($speed)   " -NoNewline
+                    }
+                    else {
+                        $pos = [int](($sw.ElapsedMilliseconds / 120) % $barWidth)
+                        $bar = ($emptyChar.ToString() * $pos) + ($fillChar.ToString() * 3) + ($emptyChar.ToString() * [math]::Max(0, $barWidth - $pos - 3))
+                        Write-Host "`r  [$bar]  $mbDone MB  ($speed)   " -NoNewline
+                    }
+
+                    $lastPrint = $sw.ElapsedMilliseconds
+                }
+            }
+
+            if ($totalBytes -and $totalBytes -gt 0) {
+                $fullBar = $fillChar.ToString() * $barWidth
+                $mbTotal = '{0:N1}' -f ($totalBytes / 1MB)
+                Write-Host "`r  [$fullBar] 100.0%  $mbTotal/$mbTotal MB              " -NoNewline
+            }
+        }
+        finally {
+            $outStream.Dispose()
+            $inStream.Dispose()
+        }
     }
-    catch {
-        throw "download failed: $Url`n$($_.Exception.Message)"
+    finally {
+        if ($resp) { $resp.Dispose() }
+        $http.Dispose()
     }
 
-    if (-not (Test-Path $OutFile)) {
-        throw "download failed: output file not found: $OutFile"
-    }
-
-    $File = Get-Item -LiteralPath $OutFile
-
-    if ($File.Length -eq 0) {
-        throw "download failed: empty file: $OutFile"
-    }
-
-    Write-Ok "download completed: $($File.Name)"
+    $sw.Stop()
+    $finalMb = '{0:N2}' -f ((Get-Item -LiteralPath $OutFile).Length / 1MB)
+    $sec     = '{0:N1}' -f $sw.Elapsed.TotalSeconds
+    Write-Host ''
+    Write-Ok "saved $OutFile ($finalMb MB in ${sec}s)"
 }
 
 function Get-ExecutableVersion {
