@@ -7,9 +7,6 @@ function Install-RuntimeRife {
 
     # Check local installation.
     if (Test-Path $RifeExe) {
-        #$Version = (& $RifeExe -version 2>&1 | Select-Object -First 1).ToString()
-
-        #Write-Ok "rife already present: $Version"
         Write-Ok "rife already present"
         $Context.RifeExe = $RifeExe
         return
@@ -20,9 +17,7 @@ function Install-RuntimeRife {
 
     if ($SystemRife) {
         $RifeExe = $SystemRife.Source
-        #$Version = (& $RifeExe -version 2>&1 | Select-Object -First 1).ToString()
 
-        #Write-Ok "rife found in system PATH: $Version"
         Write-Ok "rife found in system PATH"
         $Context.RifeExe = $RifeExe
         return
@@ -30,17 +25,6 @@ function Install-RuntimeRife {
 
     # Download static build.
     $Release = $Pins['RIFE_TAG']
-
-    #$FfAsset = if ($Context.PbsArch -eq 'x86_64') {
-    #    $Pins['FFMPEG_WIN64']
-    #}
-    #else {
-    #    $Pins['FFMPEG_WINARM64']
-    #}
-    #
-    #if (-not $Release -or -not $FfAsset) {
-    #    throw 'FFmpeg release configuration missing from runtime.pins'
-    #}
 
     Write-Log "downloading rife release $Release..."
 
@@ -76,14 +60,6 @@ function Install-RuntimeRife {
     }
 
     Write-Ok "Rife installed: $RifeExe"
-
-    #$Version = (& $RifeExe -version 2>&1 | Select-Object -First 1).ToString()
-
-    #if ($LASTEXITCODE -ne 0) {
-    #    throw 'FFmpeg installation verification failed'
-    #}
-
-    #Write-Ok "Rife installed: $Version"
 
     $Context.RifeExe = $RifeExe
 }
