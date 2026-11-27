@@ -15,7 +15,7 @@ from .ffmpeg_worker import RES_PRESETS, inspect_media_source
 
 
 class MainStudioWindow(QWidget):
-    """Finestra principale per configurare sequenze immagini o export video."""
+    """Main window for configuring image-sequence and video exports."""
     settings_changed = Signal()
     file_submitted = Signal(str)
     cancel_requested = Signal()
@@ -24,16 +24,16 @@ class MainStudioWindow(QWidget):
         super().__init__()
         self.settings = settings
         self._syncing_aspect = False
-        self.setWindowTitle("Video Sequencer & Exporter (FFmpeg)")
-        self.setMinimumWidth(460)
+        self._syncing_settings = False
+        self.setWindowTitle("FrameDrop Studio")
+        self.setMinimumSize(580, 650)
+        self.info = {}
         self._build_ui()
         self.sync_from_settings()
 
-        self.info = {}
-
     def _build_ui(self):
         loader = QUiLoader()
-        self.ui = loader.load(f"{os.path.dirname(__file__)}/ui/interface.ui")
+        self.ui = loader.load(os.path.join(os.path.dirname(__file__), "ui", "interface.ui"))
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)  # Remove margins if it's a tight title bar
@@ -45,7 +45,7 @@ class MainStudioWindow(QWidget):
             if isinstance(obj, (QWidget, QLayout)):
                 setattr(self, name, obj)
 
-        self.path_edit.setPlaceholderText("Seleziona un video oppure trascinalo sul cerchio...")
+        self.path_edit.setPlaceholderText("Choose a video or image sequence folder...")
         self.browse_btn.clicked.connect(self._browse_file)
         self.browse_dir_btn.clicked.connect(self._browse_folder)
         self.comboBoxOutputType.currentIndexChanged.connect(self._on_tab_changed)
@@ -55,7 +55,7 @@ class MainStudioWindow(QWidget):
         self.codec_combo.addItems(["libx264", "libx265", "prores", "mjpeg"])
         self.keep_audio_chk.setChecked(True)
         self.fps_spin.setRange(0, 120)
-        self.fps_spin.setSpecialValueText("source")
+        self.fps_spin.setSpecialValueText("Source")
         self.res_preset_combo.addItems(list(RES_PRESETS))
         self.res_preset_combo.currentTextChanged.connect(self._toggle_custom_res)
 
@@ -82,7 +82,7 @@ class MainStudioWindow(QWidget):
         self.keep_aspect_chk.toggled.connect(self._on_keep_aspect_toggled)
         self.open_folder_chk.toggled.connect(self._apply_to_settings)
         self.notify_chk.toggled.connect(self._apply_to_settings)
-        self.path_edit.textChanged.connect(lambda _t: self.refresh_source_info())
+        self.path_edit.textChanged.connect(self._on_source_path_changed)
         self.fps_spin.valueChanged.connect(lambda _v: self.refresh_source_info())
 
     def paintEvent(self, event):
@@ -144,12 +144,15 @@ class MainStudioWindow(QWidget):
         self.keep_aspect_chk.setEnabled(enabled)
 
     def _on_tab_changed(self, idx: int):
-        self.settings["mode"] = "video" if idx == 1 else "images"
         self.stackedWidget.setCurrentIndex(idx)
+        if self._syncing_settings:
+            return
+        self.settings["mode"] = "video" if idx == 1 else "images"
         self.settings_changed.emit()
 
     def _apply_to_settings(self):
-        # self.settings["mode"] = "video" if self.tabs.currentIndex() == 1 else "images"
+        if self._syncing_settings:
+            return
         self.settings["mode"] = "video" if self.comboBoxOutputType.currentIndex() == 1 else "images"
         self.settings["image_format"] = self.img_format_combo.currentText()
         self.settings["image_prefix"] = self.prefix_edit.text()
@@ -163,12 +166,14 @@ class MainStudioWindow(QWidget):
         self.settings["keep_aspect"] = self.keep_aspect_chk.isChecked()
         self.settings["open_folder"] = self.open_folder_chk.isChecked()
         self.settings["notify"] = self.notify_chk.isChecked()
+        self.settings["source_path"] = self.path_edit.text().strip()
         self.settings_changed.emit()
 
     def sync_from_settings(self):
-        self.blockSignals(True)
+        self._syncing_settings = True
         self._syncing_aspect = True
         self.comboBoxOutputType.setCurrentIndex(1 if self.settings.get("mode") == "video" else 0)
+        self.stackedWidget.setCurrentIndex(self.comboBoxOutputType.currentIndex())
         self.img_format_combo.setCurrentText(self.settings.get("image_format", "png"))
         self.prefix_edit.setText(self.settings.get("image_prefix", "frame"))
         self.vid_format_combo.setCurrentText(self.settings.get("video_format", "mp4"))
@@ -188,29 +193,41 @@ class MainStudioWindow(QWidget):
         self.keep_aspect_chk.setChecked(bool(self.settings.get("keep_aspect", True)))
         self.open_folder_chk.setChecked(bool(self.settings.get("open_folder", True)))
         self.notify_chk.setChecked(bool(self.settings.get("notify", True)))
+        self.path_edit.setText(self.settings.get("source_path", ""))
         self._toggle_custom_res(preset)
         self._syncing_aspect = False
-        self.blockSignals(False)
+        self._syncing_settings = False
+        self.refresh_source_info()
+
+    def _on_source_path_changed(self, path: str):
+        if not self._syncing_settings:
+            self.settings["source_path"] = path.strip()
+            self.settings_changed.emit()
+        self.refresh_source_info()
 
     def _browse_file(self):
         path, _ = QFileDialog.getOpenFileName(
             self,
-            "Seleziona file video",
+            "Select video file",
             "",
-            "File video (*.mp4 *.mov *.avi *.mkv *.webm *.flv *.wmv);;Tutti i file (*.*)"
+            "Video files (*.mp4 *.mov *.avi *.mkv *.webm *.flv *.wmv);;All files (*.*)"
         )
         if path:
             self.path_edit.setText(path)
 
     def _browse_folder(self):
-        folder = QFileDialog.getExistingDirectory(self, "Seleziona cartella sequenza immagini")
+        folder = QFileDialog.getExistingDirectory(self, "Select image sequence folder")
         if folder:
             self.path_edit.setText(folder)
 
     def _on_run_clicked(self):
         path = self.path_edit.text().strip()
         if not path or (not os.path.isfile(path) and not os.path.isdir(path)):
-            QMessageBox.warning(self, "Sorgente mancante", "Seleziona un file video o una cartella sequenza valida.")
+            QMessageBox.warning(
+                self,
+                "Source required",
+                "Select a valid video file or image sequence folder.",
+            )
             return
         self._apply_to_settings()
         self.file_submitted.emit(path)
@@ -218,9 +235,14 @@ class MainStudioWindow(QWidget):
     def set_busy(self, busy: bool):
         self.run_btn.setEnabled(not busy)
         self.stop_btn.setEnabled(busy)
+        self.progress_bar.setFormat("Exporting..." if busy else "Ready")
 
     def set_progress(self, percent: int):
         self.progress_bar.setValue(percent)
+        if percent >= 100:
+            self.progress_bar.setFormat("Completed")
+        elif percent > 0:
+            self.progress_bar.setFormat(f"Exporting: {percent}%")
 
     def set_source_path(self, path: str):
         self.path_edit.setText(path)
@@ -239,7 +261,7 @@ class MainStudioWindow(QWidget):
             self.info_duration_lbl.setText("-")
             return
 
-        kind_label = "Images sequence" if self.info["kind"] == "sequence" else "Video"
+        kind_label = "Image sequence" if self.info["kind"] == "sequence" else "Video"
         self.info_type_lbl.setText(f"{kind_label} ({self.info['format']})")
         self.info_res_lbl.setText(f"{self.info['width']}x{self.info['height']}")
         self.info_fps_lbl.setText(f"{self.info['fps']:.2f}")

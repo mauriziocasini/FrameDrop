@@ -3,9 +3,12 @@
 #
 # Maurizio Casini
 #
+import json
+import logging
+import math
 import sys
 from pathlib import Path
-from PySide6.QtCore import Qt, QRectF, QPointF
+from PySide6.QtCore import QByteArray, Qt, QRectF, QPointF, QStandardPaths
 from PySide6.QtGui import (
     QIcon,
     QPixmap,
@@ -18,10 +21,100 @@ from PySide6.QtGui import (
     QActionGroup,
     QFont,
 )
-from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QMenu
+from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QMenu, QMessageBox
 from .ffmpeg_worker import RES_PRESETS
 from .studio_window import MainStudioWindow
 from .tray_drop_zone import CircularTrayDropZone
+
+
+def load_settings(settings_file: Path, defaults: dict) -> dict:
+    if not settings_file.exists():
+        return defaults.copy()
+
+    try:
+        loaded = json.loads(settings_file.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        QMessageBox.warning(
+            None,
+            "Settings unavailable",
+            f"The settings file could not be read:\n{exc}\n\n"
+            "Default settings will be used.",
+        )
+        return defaults.copy()
+
+    if not isinstance(loaded, dict):
+        QMessageBox.warning(
+            None,
+            "Invalid settings",
+            "The settings file does not contain a valid JSON object. "
+            "Default settings will be used.",
+        )
+        return defaults.copy()
+
+    settings = defaults.copy()
+    settings.update({key: value for key, value in loaded.items() if key in defaults})
+
+    allowed_values = {
+        "mode": ("images", "video"),
+        "image_format": ("png", "jpg", "webp"),
+        "video_format": ("mp4", "mov", "mkv", "avi"),
+        "video_codec": ("libx264", "libx265", "prores", "mjpeg"),
+        "res_preset": tuple(RES_PRESETS),
+    }
+    for key, options in allowed_values.items():
+        if settings[key] not in options:
+            settings[key] = defaults[key]
+
+    for key in ("image_prefix", "source_path", "window_geometry"):
+        if not isinstance(settings[key], str):
+            settings[key] = defaults[key]
+
+    position = settings.get("drop_zone_position")
+    if position is not None and (
+        not isinstance(position, dict)
+        or isinstance(position.get("x"), bool)
+        or not isinstance(position.get("x"), int)
+        or abs(position.get("x", 0)) > 100000
+        or isinstance(position.get("y"), bool)
+        or not isinstance(position.get("y"), int)
+        or abs(position.get("y", 0)) > 100000
+    ):
+        settings["drop_zone_position"] = defaults["drop_zone_position"]
+
+    for key in ("keep_audio", "keep_aspect", "open_folder", "notify"):
+        if not isinstance(settings[key], bool):
+            settings[key] = defaults[key]
+
+    def bounded_int(key: str, minimum: int, maximum: int) -> None:
+        try:
+            value = int(settings[key])
+            if isinstance(settings[key], bool):
+                raise ValueError
+            settings[key] = max(minimum, min(maximum, value))
+        except (TypeError, ValueError):
+            settings[key] = defaults[key]
+
+    bounded_int("video_fps", 0, 120)
+    bounded_int("custom_width", 16, 8192)
+    bounded_int("custom_height", 16, 8192)
+
+    try:
+        settings["aspect_ratio"] = float(settings["aspect_ratio"])
+        if not math.isfinite(settings["aspect_ratio"]) or settings["aspect_ratio"] <= 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        settings["aspect_ratio"] = settings["custom_width"] / settings["custom_height"]
+
+    for key in ("trim_start_sec", "trim_end_sec"):
+        try:
+            value = float(settings[key])
+            if not math.isfinite(value):
+                raise ValueError
+            settings[key] = max(0.0, value)
+        except (TypeError, ValueError):
+            settings[key] = defaults[key]
+
+    return settings
 
 
 class StyledTrayMenu(QMenu):
@@ -114,34 +207,65 @@ def create_tray_icon() -> QIcon:
 
 def main():
     app = QApplication(sys.argv)
+    app.setOrganizationName("FrameDrop")
+    app.setApplicationName("FrameDrop")
     theme_path = Path(__file__).with_name("theme.qss")
     app.setStyleSheet(theme_path.read_text(encoding="utf-8"))
     app.setQuitOnLastWindowClosed(False)
 
-    settings = {
-        "mode": "images",
-        "image_format": "png",
-        "image_prefix": "frame",
-        "video_format": "mp4",
-        "video_codec": "libx264",
-        "keep_audio": True,
-        "video_fps": 0,
-        "res_preset": "source",
-        "custom_width": 1920,
-        "custom_height": 1080,
-        "aspect_ratio": 1920 / 1080,
-        "keep_aspect": True,
-        "open_folder": True,
-        "notify": True,
-        "trim_start_sec": 0.0,
-        "trim_end_sec": 0.0,
-    }
+    settings = load_settings(
+        Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppConfigLocation))
+        / "settings.json",
+        {
+            "mode": "images",
+            "image_format": "png",
+            "image_prefix": "frame",
+            "video_format": "mp4",
+            "video_codec": "libx264",
+            "keep_audio": True,
+            "video_fps": 0,
+            "res_preset": "source",
+            "custom_width": 1920,
+            "custom_height": 1080,
+            "aspect_ratio": 1920 / 1080,
+            "keep_aspect": True,
+            "open_folder": True,
+            "notify": True,
+            "trim_start_sec": 0.0,
+            "trim_end_sec": 0.0,
+            "source_path": "",
+            "window_geometry": "",
+            "drop_zone_position": None,
+        },
+    )
 
     tray = QSystemTrayIcon(create_tray_icon(), app)
-    tray.setToolTip("Trascina un video sul cerchio (clicca sul cerchio per stoppare)")
+    tray.setToolTip("Drop media onto the target. Drag to move it; click to stop an export.")
 
     drop_zone = CircularTrayDropZone(tray, lambda: settings)
     studio_win = MainStudioWindow(settings)
+    saved_geometry = settings.get("window_geometry", "")
+    if saved_geometry:
+        try:
+            studio_win.restoreGeometry(QByteArray.fromBase64(saved_geometry.encode("ascii")))
+        except UnicodeEncodeError:
+            logging.warning("Saved window geometry is invalid; using the default size.")
+
+    def save_settings():
+        settings["window_geometry"] = bytes(studio_win.saveGeometry().toBase64()).decode("ascii")
+        settings["drop_zone_position"] = {"x": drop_zone.x(), "y": drop_zone.y()}
+        settings_file = (
+            Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppConfigLocation))
+            / "settings.json"
+        )
+        try:
+            settings_file.parent.mkdir(parents=True, exist_ok=True)
+            settings_file.write_text(
+                json.dumps(settings, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+        except (OSError, UnicodeError):
+            logging.exception("Could not save settings to %s", settings_file)
 
     def open_studio():
         studio_win.sync_from_settings()
@@ -265,8 +389,19 @@ def main():
     def sync_all():
         studio_win.sync_from_settings()
         sync_menu_from_settings()
+        save_settings()
 
-    studio_win.settings_changed.connect(sync_menu_from_settings)
+    def on_studio_settings_changed():
+        sync_menu_from_settings()
+        save_settings()
+
+    def on_drop_zone_position_changed(x: int, y: int):
+        settings["drop_zone_position"] = {"x": x, "y": y}
+        save_settings()
+
+    studio_win.settings_changed.connect(on_studio_settings_changed)
+    drop_zone.position_changed.connect(on_drop_zone_position_changed)
+    app.aboutToQuit.connect(save_settings)
     sync_menu_from_settings()
 
     tray.setContextMenu(menu)
@@ -274,8 +409,6 @@ def main():
     def on_tray_activated(reason):
         if reason == QSystemTrayIcon.ActivationReason.Trigger:
             drop_zone.setVisible(not drop_zone.isVisible())
-            if drop_zone.isVisible():
-                drop_zone.anchor_above_tray()
         elif reason == QSystemTrayIcon.ActivationReason.DoubleClick:
             open_studio()
 

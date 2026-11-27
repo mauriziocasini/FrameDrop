@@ -280,7 +280,7 @@ class FFmpegProcessWorker(QThread):
     def _process_images_sequence(self, ffmpeg_exe: str, ffprobe_exe: str):
         seq_images = list_sequence_images(self.input_path)
         if not seq_images:
-            self.error.emit("La cartella non contiene immagini valide.")
+            self.error.emit("The folder does not contain any valid images.")
             return
 
         first_meta = probe_video(seq_images[0], ffprobe_exe)
@@ -479,7 +479,7 @@ class FFmpegProcessWorker(QThread):
 
         if rc != 0:
             tail = "\n".join(log_lines[-4:])
-            self.error.emit(tail or f"FFmpeg terminato con codice {rc}.")
+            self.error.emit(tail or f"FFmpeg exited with code {rc}.")
             return
 
         if image_ext:
@@ -496,7 +496,7 @@ class FFmpegProcessWorker(QThread):
     def run(self):
         ffmpeg_exe, ffprobe_exe = resolve_binaries()
         if not shutil.which(ffmpeg_exe) and not os.path.isfile(ffmpeg_exe):
-            self.error.emit(f"ffmpeg non trovato ({ffmpeg_exe}).")
+            self.error.emit(f"FFmpeg was not found ({ffmpeg_exe}).")
             return
 
         try:

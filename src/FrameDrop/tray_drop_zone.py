@@ -4,7 +4,7 @@
 # Maurizio Casini
 #
 import os
-from PySide6.QtCore import Qt, Signal, QRectF, QTimer, QPointF
+from PySide6.QtCore import Qt, Signal, QRectF, QTimer, QPoint, QPointF
 from PySide6.QtGui import QPainter, QPainterPath, QColor, QPen, QFont, QLinearGradient
 from PySide6.QtWidgets import QWidget, QSystemTrayIcon
 from .ffmpeg_worker import FFmpegProcessWorker, VIDEO_EXTENSIONS, list_sequence_images
@@ -16,6 +16,7 @@ class CircularTrayDropZone(QWidget):
     extraction_started = Signal(str)
     processing_state_changed = Signal(bool)
     progress_updated = Signal(int)
+    position_changed = Signal(int, int)
 
     def __init__(self, tray_icon: QSystemTrayIcon, settings_getter):
         super().__init__()
@@ -40,10 +41,27 @@ class CircularTrayDropZone(QWidget):
         self._progress_value = 0
         self._status_text = "DROP"
         self._feedback_mode = None  # None | "cancelled" | "done" | "error"
+        self._drag_offset: QPoint | None = None
+        self._has_saved_position = False
+
+        saved_position = self.get_settings().get("drop_zone_position")
+        if (
+            isinstance(saved_position, dict)
+            and isinstance(saved_position.get("x"), int)
+            and not isinstance(saved_position.get("x"), bool)
+            and isinstance(saved_position.get("y"), int)
+            and not isinstance(saved_position.get("y"), bool)
+        ):
+            self.move(saved_position["x"], saved_position["y"])
+            self._has_saved_position = True
+        else:
+            self.anchor_above_tray()
+
+        self.setToolTip("Drop media here. Drag to reposition.")
 
         self._anchor_timer = QTimer(self)
         self._anchor_timer.setInterval(500)
-        self._anchor_timer.timeout.connect(self.anchor_above_tray)
+        self._anchor_timer.timeout.connect(self._keep_on_top)
         self._anchor_timer.start()
 
     def is_exporting(self) -> bool:
@@ -60,10 +78,18 @@ class CircularTrayDropZone(QWidget):
         y = bottom - height - (self.height() - height) // 2
         self.move(x, y)
         self.raise_()
+        self._has_saved_position = True
+        self.position_changed.emit(x, y)
+
+    def _keep_on_top(self):
+        if self.isVisible():
+            self.raise_()
 
     def showEvent(self, event):
         super().showEvent(event)
-        self.anchor_above_tray()
+        if not self._has_saved_position:
+            self.anchor_above_tray()
+        self.raise_()
 
     def _is_valid_drop_path(self, path: str) -> bool:
         if not path:
@@ -104,10 +130,24 @@ class CircularTrayDropZone(QWidget):
         self.update()
 
     def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton and self._is_exporting:
-            self.cancel_extraction()
+        if event.button() == Qt.MouseButton.LeftButton:
+            if self._is_exporting:
+                self.cancel_extraction()
+            else:
+                self._drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
         elif event.button() == Qt.MouseButton.RightButton and self.tray_icon.contextMenu():
             self.tray_icon.contextMenu().popup(event.globalPosition().toPoint())
+
+    def mouseMoveEvent(self, event):
+        if self._drag_offset is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            self.move(event.globalPosition().toPoint() - self._drag_offset)
+            self.raise_()
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self._drag_offset is not None:
+            self._drag_offset = None
+            self._has_saved_position = True
+            self.position_changed.emit(self.x(), self.y())
 
     def start_extraction(self, video_path: str):
         if self.worker and self.worker.isRunning():
@@ -161,7 +201,12 @@ class CircularTrayDropZone(QWidget):
 
         cfg = self.get_settings()
         if cfg.get("notify", True):
-            self.tray_icon.showMessage("Processo fermato", "Elaborazione video annullata dall'utente.", QSystemTrayIcon.MessageIcon.Warning, 2500)
+            self.tray_icon.showMessage(
+                "Process stopped",
+                "Video processing was cancelled.",
+                QSystemTrayIcon.MessageIcon.Warning,
+                2500,
+            )
         QTimer.singleShot(1800, self._reset_idle)
 
     def _on_finished(self, output_path: str, count: int):
@@ -175,7 +220,12 @@ class CircularTrayDropZone(QWidget):
 
         cfg = self.get_settings()
         if cfg.get("notify", True):
-            self.tray_icon.showMessage("Elaborazione completata", f"Completato ({count}) su:\n{output_path}", QSystemTrayIcon.MessageIcon.Information, 3500)
+            self.tray_icon.showMessage(
+                "Export complete",
+                f"Exported {count} items to:\n{output_path}",
+                QSystemTrayIcon.MessageIcon.Information,
+                3500,
+            )
         if cfg.get("open_folder", True):
             target_dir = output_path if os.path.isdir(output_path) else os.path.dirname(output_path)
             if target_dir and os.path.isdir(target_dir):
@@ -190,7 +240,12 @@ class CircularTrayDropZone(QWidget):
         self._status_text = "ERR"
         self.processing_state_changed.emit(False)
         self.update()
-        self.tray_icon.showMessage("Errore elaborazione", msg, QSystemTrayIcon.MessageIcon.Critical, 4000)
+        self.tray_icon.showMessage(
+            "Export error",
+            msg,
+            QSystemTrayIcon.MessageIcon.Critical,
+            4000,
+        )
         QTimer.singleShot(2500, self._reset_idle)
 
     def _reset_idle(self):

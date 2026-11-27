@@ -6,54 +6,113 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>524</width>
-    <height>378</height>
+    <width>680</width>
+    <height>760</height>
    </rect>
   </property>
-  <property name="windowTitle">
-   <string>Form</string>
+  <property name="minimumSize">
+   <size>
+    <width>580</width>
+    <height>650</height>
+   </size>
   </property>
-  <layout class="QVBoxLayout" name="verticalLayout_2" stretch="0,0,0,0,0,0">
+  <property name="windowTitle">
+   <string>FrameDrop Studio</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout_2">
    <property name="spacing">
-    <number>6</number>
+    <number>12</number>
+   </property>
+   <property name="leftMargin">
+    <number>18</number>
+   </property>
+   <property name="topMargin">
+    <number>18</number>
+   </property>
+   <property name="rightMargin">
+    <number>18</number>
+   </property>
+   <property name="bottomMargin">
+    <number>18</number>
    </property>
    <item>
-    <widget class="QFrame" name="frameSource">
-     <property name="frameShape">
-      <enum>QFrame::StyledPanel</enum>
+    <layout class="QVBoxLayout" name="headerLayout">
+     <property name="spacing">
+      <number>2</number>
      </property>
-     <property name="frameShadow">
-      <enum>QFrame::Raised</enum>
+     <item>
+      <widget class="QLabel" name="titleLabel">
+       <property name="text">
+        <string>FrameDrop Studio</string>
+       </property>
+       <property name="objectName">
+        <string>titleLabel</string>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>18</pointsize>
+         <bold>true</bold>
+        </font>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="subtitleLabel">
+       <property name="text">
+        <string>Convert videos and image sequences in just a few clicks.</string>
+       </property>
+       <property name="objectName">
+        <string>subtitleLabel</string>
+       </property>
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="frameSource">
+     <property name="title">
+      <string>1. Source</string>
      </property>
-     <layout class="QHBoxLayout" name="horizontalLayout">
-      <property name="leftMargin">
-       <number>0</number>
-      </property>
-      <property name="topMargin">
-       <number>0</number>
-      </property>
-      <property name="rightMargin">
-       <number>0</number>
-      </property>
-      <property name="bottomMargin">
-       <number>0</number>
+     <layout class="QVBoxLayout" name="sourceLayout">
+      <property name="spacing">
+       <number>8</number>
       </property>
       <item>
-       <widget class="QLineEdit" name="path_edit"/>
-      </item>
-      <item>
-       <widget class="QPushButton" name="browse_dir_btn">
-        <property name="text">
-         <string>Open image sequence</string>
+       <layout class="QHBoxLayout" name="sourcePathLayout">
+        <property name="spacing">
+         <number>8</number>
         </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QPushButton" name="browse_btn">
-        <property name="text">
-         <string>Open video</string>
-        </property>
-       </widget>
+        <item>
+         <widget class="QLineEdit" name="path_edit">
+          <property name="placeholderText">
+           <string>Choose a video or image sequence folder...</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="browse_btn">
+          <property name="text">
+           <string>Choose video</string>
+          </property>
+          <property name="toolTip">
+           <string>Select a video file to convert</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="browse_dir_btn">
+          <property name="text">
+           <string>Choose folder</string>
+          </property>
+          <property name="toolTip">
+           <string>Select a folder containing an image sequence</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
       </item>
      </layout>
     </widget>
@@ -61,35 +120,19 @@
    <item>
     <widget class="QGroupBox" name="groupBox">
      <property name="title">
-      <string>Info</string>
+      <string>Source details</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_2">
-      <property name="leftMargin">
-       <number>0</number>
+      <property name="horizontalSpacing">
+       <number>12</number>
       </property>
-      <property name="topMargin">
-       <number>0</number>
-      </property>
-      <property name="rightMargin">
-       <number>0</number>
-      </property>
-      <property name="bottomMargin">
-       <number>0</number>
+      <property name="verticalSpacing">
+       <number>5</number>
       </property>
       <item row="0" column="0">
        <widget class="QLabel" name="label_3">
         <property name="text">
          <string>Format</string>
-        </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="2">
-       <widget class="QLabel" name="label_5">
-        <property name="text">
-         <string>FPS</string>
         </property>
         <property name="alignment">
          <set>Qt::AlignCenter</set>
@@ -106,50 +149,20 @@
         </property>
        </widget>
       </item>
+      <item row="0" column="2">
+       <widget class="QLabel" name="label_5">
+        <property name="text">
+         <string>FPS</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
       <item row="0" column="3">
        <widget class="QLabel" name="label_6">
         <property name="text">
          <string>Frames</string>
-        </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="1">
-       <widget class="QLabel" name="info_res_lbl">
-        <property name="text">
-         <string>--</string>
-        </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="2">
-       <widget class="QLabel" name="info_fps_lbl">
-        <property name="text">
-         <string>--</string>
-        </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="3">
-       <widget class="QLabel" name="info_frames_lbl">
-        <property name="text">
-         <string>--</string>
-        </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="0">
-       <widget class="QLabel" name="info_type_lbl">
-        <property name="text">
-         <string>--</string>
         </property>
         <property name="alignment">
          <set>Qt::AlignCenter</set>
@@ -166,10 +179,50 @@
         </property>
        </widget>
       </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="info_type_lbl">
+        <property name="text">
+         <string>—</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+      </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QLabel" name="info_res_lbl">
+        <property name="text">
+         <string>—</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="2">
+       <widget class="QLabel" name="info_fps_lbl">
+        <property name="text">
+         <string>—</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="3">
+       <widget class="QLabel" name="info_frames_lbl">
+        <property name="text">
+         <string>—</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
       <item row="1" column="4">
        <widget class="QLabel" name="info_duration_lbl">
         <property name="text">
-         <string>--</string>
+         <string>—</string>
         </property>
         <property name="alignment">
          <set>Qt::AlignCenter</set>
@@ -182,26 +235,27 @@
    <item>
     <widget class="QGroupBox" name="groupBox_2">
      <property name="title">
-      <string>Output</string>
+      <string>2. Export settings</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_4">
-      <property name="leftMargin">
-       <number>0</number>
+      <property name="horizontalSpacing">
+       <number>12</number>
       </property>
-      <property name="topMargin">
-       <number>0</number>
+      <property name="verticalSpacing">
+       <number>10</number>
       </property>
-      <property name="rightMargin">
-       <number>0</number>
-      </property>
-      <property name="bottomMargin">
-       <number>0</number>
-      </property>
+      <item row="0" column="0">
+       <widget class="QLabel" name="label_12">
+        <property name="text">
+         <string>Output type</string>
+        </property>
+       </widget>
+      </item>
       <item row="0" column="1">
        <widget class="QComboBox" name="comboBoxOutputType">
         <item>
          <property name="text">
-          <string>Images sequence</string>
+          <string>Image sequence</string>
          </property>
         </item>
         <item>
@@ -214,7 +268,7 @@
       <item row="1" column="0" colspan="2">
        <widget class="QStackedWidget" name="stackedWidget">
         <property name="currentIndex">
-         <number>1</number>
+         <number>0</number>
         </property>
         <widget class="QWidget" name="page_2">
          <layout class="QGridLayout" name="gridLayout_7">
@@ -230,29 +284,35 @@
           <property name="bottomMargin">
            <number>0</number>
           </property>
+          <property name="horizontalSpacing">
+           <number>12</number>
+          </property>
           <item row="0" column="0">
            <widget class="QLabel" name="label">
             <property name="text">
-             <string>Format</string>
+             <string>Image format</string>
             </property>
            </widget>
           </item>
           <item row="0" column="1">
            <widget class="QLabel" name="label_2">
             <property name="text">
-             <string>Prefix</string>
+             <string>Filename prefix</string>
             </property>
            </widget>
+          </item>
+          <item row="1" column="0">
+           <widget class="QComboBox" name="img_format_combo"/>
           </item>
           <item row="1" column="1">
            <widget class="QLineEdit" name="prefix_edit">
             <property name="text">
              <string>frame</string>
             </property>
+            <property name="placeholderText">
+             <string>frame</string>
+            </property>
            </widget>
-          </item>
-          <item row="1" column="0">
-           <widget class="QComboBox" name="img_format_combo"/>
           </item>
          </layout>
         </widget>
@@ -270,24 +330,23 @@
           <property name="bottomMargin">
            <number>0</number>
           </property>
+          <property name="horizontalSpacing">
+           <number>12</number>
+          </property>
+          <property name="verticalSpacing">
+           <number>6</number>
+          </property>
           <item row="0" column="0">
            <widget class="QLabel" name="label_10">
             <property name="text">
-             <string>FPS</string>
-            </property>
-           </widget>
-          </item>
-          <item row="4" column="1">
-           <widget class="QCheckBox" name="keep_audio_chk">
-            <property name="text">
-             <string>Keep audio</string>
+             <string>Frame rate (0 = source)</string>
             </property>
            </widget>
           </item>
           <item row="0" column="1">
            <widget class="QLabel" name="label_8">
             <property name="text">
-             <string>Format</string>
+             <string>Video format</string>
             </property>
            </widget>
           </item>
@@ -298,56 +357,53 @@
             </property>
            </widget>
           </item>
-          <item row="1" column="2">
-           <widget class="QComboBox" name="codec_combo"/>
+          <item row="1" column="0">
+           <widget class="QSpinBox" name="fps_spin">
+            <property name="specialValueText">
+             <string>Source</string>
+            </property>
+           </widget>
           </item>
           <item row="1" column="1">
            <widget class="QComboBox" name="vid_format_combo"/>
           </item>
-          <item row="1" column="0">
-           <widget class="QSpinBox" name="fps_spin"/>
+          <item row="1" column="2">
+           <widget class="QComboBox" name="codec_combo"/>
+          </item>
+          <item row="2" column="0" colspan="3">
+           <widget class="QCheckBox" name="keep_audio_chk">
+            <property name="text">
+             <string>Keep source audio</string>
+            </property>
+           </widget>
           </item>
          </layout>
         </widget>
        </widget>
       </item>
-      <item row="0" column="0">
-       <widget class="QLabel" name="label_12">
-        <property name="text">
-         <string>Type</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="0">
+      <item row="2" column="0">
        <widget class="QLabel" name="label_11">
         <property name="text">
          <string>Resolution</string>
         </property>
        </widget>
       </item>
-      <item row="3" column="1">
+      <item row="2" column="1">
        <widget class="QComboBox" name="res_preset_combo"/>
       </item>
-      <item row="4" column="1">
+      <item row="3" column="0" colspan="2">
        <widget class="QFrame" name="frameResolution">
         <property name="frameShape">
          <enum>QFrame::StyledPanel</enum>
         </property>
         <property name="frameShadow">
-         <enum>QFrame::Raised</enum>
+         <enum>QFrame::Plain</enum>
         </property>
-        <layout class="QGridLayout" name="gridLayout_5">
-         <item row="0" column="3">
-          <widget class="QSpinBox" name="height_spin">
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-           <property name="prefix">
-            <string>Height: </string>
-           </property>
-          </widget>
-         </item>
-         <item row="0" column="1">
+        <layout class="QHBoxLayout" name="resolutionLayout">
+         <property name="spacing">
+          <number>12</number>
+         </property>
+         <item>
           <widget class="QSpinBox" name="width_spin">
            <property name="alignment">
             <set>Qt::AlignCenter</set>
@@ -357,7 +413,17 @@
            </property>
           </widget>
          </item>
-         <item row="0" column="4">
+         <item>
+          <widget class="QSpinBox" name="height_spin">
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+           <property name="prefix">
+            <string>Height: </string>
+           </property>
+          </widget>
+         </item>
+         <item>
           <widget class="QCheckBox" name="keep_aspect_chk">
            <property name="text">
             <string>Keep aspect ratio</string>
@@ -371,25 +437,25 @@
     </widget>
    </item>
    <item>
-    <widget class="QFrame" name="frame_3">
-     <property name="frameShape">
-      <enum>QFrame::StyledPanel</enum>
-     </property>
-     <property name="frameShadow">
-      <enum>QFrame::Raised</enum>
+    <widget class="QGroupBox" name="frame_3">
+     <property name="title">
+      <string>After export</string>
      </property>
      <layout class="QHBoxLayout" name="horizontalLayout_4">
+      <property name="spacing">
+       <number>20</number>
+      </property>
       <item>
        <widget class="QCheckBox" name="open_folder_chk">
         <property name="text">
-         <string>Open folder</string>
+         <string>Open output folder</string>
         </property>
        </widget>
       </item>
       <item>
        <widget class="QCheckBox" name="notify_chk">
         <property name="text">
-         <string>Tray notification</string>
+         <string>Show notification</string>
         </property>
        </widget>
       </item>
@@ -399,54 +465,59 @@
    <item>
     <widget class="QProgressBar" name="progress_bar">
      <property name="value">
-      <number>24</number>
+      <number>0</number>
+     </property>
+     <property name="format">
+      <string>Ready</string>
      </property>
     </widget>
    </item>
    <item>
-    <widget class="QFrame" name="frame_4">
-     <property name="frameShape">
-      <enum>QFrame::StyledPanel</enum>
+    <layout class="QHBoxLayout" name="horizontalLayout_5">
+     <property name="spacing">
+      <number>8</number>
      </property>
-     <property name="frameShadow">
-      <enum>QFrame::Raised</enum>
-     </property>
-     <layout class="QHBoxLayout" name="horizontalLayout_5">
-      <property name="leftMargin">
-       <number>0</number>
-      </property>
-      <property name="topMargin">
-       <number>0</number>
-      </property>
-      <property name="rightMargin">
-       <number>0</number>
-      </property>
-      <property name="bottomMargin">
-       <number>0</number>
-      </property>
-      <item>
-       <widget class="QPushButton" name="hide_btn">
-        <property name="text">
-         <string>Cancel</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QPushButton" name="stop_btn">
-        <property name="text">
-         <string>Stop</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QPushButton" name="run_btn">
-        <property name="text">
-         <string>Run</string>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
+     <item>
+      <spacer name="footerSpacer">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="hide_btn">
+       <property name="text">
+        <string>Hide</string>
+       </property>
+       <property name="toolTip">
+        <string>Hide the window; FrameDrop will keep running in the system tray</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="stop_btn">
+       <property name="text">
+        <string>Stop</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="run_btn">
+       <property name="text">
+        <string>Start export</string>
+       </property>
+       <property name="default">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
    </item>
   </layout>
  </widget>
