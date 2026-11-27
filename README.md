@@ -43,14 +43,14 @@ Windows 10 version 1803 or newer is required for the built-in `tar.exe` used dur
 
 ## Using FrameDrop
 
-- Drag a video or image-sequence folder onto the floating drop target, or open **Open UI...** from the tray menu.
+- Drag a video or image-sequence folder onto the floating drop target, or open **Open UI...** from the tray menu. Drag the target itself to reposition it; its position is saved and restored on the next launch.
 - Select the output type and configure format, codec, frame rate, and resolution in the studio window.
 - For image sequences, set the image format and filename prefix.
 - Click **Run** to start. Click **Stop** or the drop target during processing to cancel.
 - The output is saved next to the source. Video frames go into a new `<video-name>_frames` folder; an image sequence is exported as a video in its parent folder.
 - Right-click the drop target to open the tray menu. Use it to change output settings, show or hide the target, update its position, or exit.
 
-Settings are held for the current run and return to their defaults when FrameDrop is restarted.
+Settings are saved automatically in `settings.json` under the current user's application configuration folder and restored when FrameDrop is restarted. The last selected source and studio window size are remembered too.
 
 ## Development
 
