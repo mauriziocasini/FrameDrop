@@ -58,11 +58,7 @@ if (-not (Test-Path $CommonModule))
 
 . $CommonModule
 
-Write-Host ''
-Write-Host '========================================' -ForegroundColor Cyan
-Write-Host '          FrameDrop Bootstrap' -ForegroundColor Cyan
-Write-Host '========================================' -ForegroundColor Cyan
-Write-Host ''
+Write-Banner -Text "$ProjectName Bootstrap"
 
 # ---------------------------------------------------------------------------
 # Load runtime pins
@@ -277,8 +273,7 @@ $env:UV_NO_MANAGED_PYTHON = '1'
 try
 {
     # 1. Python
-    Write-Host ''
-    Write-Host '--- Python --------------------------------' -ForegroundColor White
+    Write-Title -Text 'Python'
 
     $PythonBefore = Get-ExecutableVersion -Executable $Context.PyExe
 
@@ -299,26 +294,19 @@ try
     }
 
     # 2. uv
-    Write-Host ''
-    Write-Host '--- uv ------------------------------------' -ForegroundColor White
-
+    Write-Title -Text 'uv'
     Install-RuntimeUv $Context
 
     # 3. Virtual environment
-    Write-Host ''
-    Write-Host '--- Environment --------------------------' -ForegroundColor White
-
+    Write-Title -Text 'Environment'
     Initialize-RuntimeEnvironment $Context
 
     # 4. Python dependencies
-    Write-Host ''
-    Write-Host '--- Dependencies -------------------------' -ForegroundColor White
-
+    Write-Title -Text 'Dependencies'
     Update-RuntimeDependencies $Context
 
     # 5. Additional tools
-    Write-Host ''
-    Write-Host '--- Additional tools ---------------------' -ForegroundColor White
+    Write-Title -Text 'Additional tools'
 
     foreach ($ToolModule in $ToolModules)
     {
@@ -330,34 +318,24 @@ try
             throw "tool module '$($ToolModule.Name)' must define $InstallFunction"
         }
 
-        Write-Host "--- $ToolName -------------------------------" -ForegroundColor White
+        # 5.a Additional tools: install
+        Write-SubTitle -Text $ToolName
         & $InstallFunction $Context
     }
 
     # 6. Manifest
-    Write-Host ''
-    Write-Host '--- Manifest -----------------------------' -ForegroundColor White
-
+    Write-Title -Text 'Generating runtime manifest...'
     Update-RuntimeManifest $Context
 
-    Write-Host ''
-    Write-Host '========================================' -ForegroundColor Green
-    Write-Ok 'FrameDrop bootstrap completed successfully.'
-    Write-Host '========================================' -ForegroundColor Green
-
-    Write-Host ''
+    # Completed
+    Write-Banner -Text "$ProjectName bootstrap completed successfully."
     Write-Host 'Runtime: .runtime' -ForegroundColor Gray
     Write-Host 'Launch:  scripts\run.ps1' -ForegroundColor Gray
     Write-Host ''
 }
 catch
 {
-    Write-Host ''
-    Write-Host '========================================' -ForegroundColor Red
-    Write-ErrorMessage 'FrameDrop bootstrap failed.'
-    Write-Host $_.Exception.Message -ForegroundColor Red
-    Write-Host '========================================' -ForegroundColor Red
-    Write-Host ''
+    Write-Banner -Text "$ProjectName bootstrap failed." -Color Red
 
     exit 1
 }

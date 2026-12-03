@@ -16,24 +16,35 @@ param(
     [string[]]$AppArgs = @()
 )
 
+$ModulesDir  = Join-Path $PSScriptRoot 'modules'
+
+# ---------------------------------------------------------------------------
+# Load shared functions
+# ---------------------------------------------------------------------------
+$CommonModule = Join-Path $ModulesDir 'common.ps1'
+
+if (-not (Test-Path $CommonModule))
+{
+    throw "common module not found: $CommonModule"
+}
+
+. $CommonModule
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
+$ProjectName = Split-Path -Path $ProjectRoot -Leaf
 $VenvPy      = Join-Path $ProjectRoot '.runtime\venv\Scripts\python.exe'
 
 & (Join-Path $PSScriptRoot 'bootstrap.ps1')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host ''
-Write-Host '========================================' -ForegroundColor Cyan
-Write-Host '          FrameDrop' -ForegroundColor Cyan
-Write-Host '========================================' -ForegroundColor Cyan
-Write-Host ''
+Write-Banner -Text $ProjectName
 
 $srcPath = Join-Path $ProjectRoot 'src'
 $env:PYTHONPATH = if ($env:PYTHONPATH) { "$srcPath;$env:PYTHONPATH" } else { $srcPath }
 
-$procArgs = @('-m', 'FrameDrop') + $AppArgs
+$procArgs = @('-m', $ProjectName) + $AppArgs
 $proc = Start-Process -FilePath $VenvPy -ArgumentList $procArgs -WindowStyle Hidden -PassThru
 exit $proc.ExitCode

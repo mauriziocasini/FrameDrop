@@ -244,3 +244,32 @@ function Update-RuntimeManifest {
 
     Write-Ok "manifest updated: $ManifestPath"
 }
+
+function Write-Banner {
+    param([string]$Text, [int]$Width = 60, [ConsoleColor]$Color = 'Cyan')
+    $centered = $Text.PadLeft([math]::Floor(($Width + $Text.Length) / 2))
+    Write-Host ''
+    Write-Host ('=' * $Width) -ForegroundColor $Color
+    Write-Host $centered -ForegroundColor $Color
+    Write-Host ('=' * $Width) -ForegroundColor $Color
+    Write-Host ''
+}
+
+function Write-Title {
+    param([string]$Text, [int]$Width = 60, [ConsoleColor]$Color = 'White')
+    Write-Host ''
+
+    $fillChar  = '-'
+    $totalPad = [Math]::Max(0, $width - $Text.Length - 3)  # 5 accounts for the "--- " prefix and space after the name
+    $bothSides = "> $Text " + ($fillChar.ToString() * $totalPad)
+    Write-Host $bothSides -ForegroundColor White
+}
+
+function Write-SubTitle {
+    param([string]$Text, [int]$Width = 60, [ConsoleColor]$Color = 'White')
+
+    $fillChar  = '.'
+    $totalPad = [Math]::Max(0, $width - $Text.Length - 4)  # 5 accounts for the "--- " prefix and space after the name
+    $bothSides = " > $Text " + ($fillChar.ToString() * $totalPad)
+    Write-Host $bothSides -ForegroundColor White
+}
