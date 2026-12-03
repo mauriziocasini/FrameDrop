@@ -22,9 +22,9 @@ from PySide6.QtGui import (
     QFont,
 )
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QMenu, QMessageBox
-from .ffmpeg_worker import RES_PRESETS
-from .studio_window import MainStudioWindow
-from .tray_drop_zone import CircularTrayDropZone
+import FrameDrop.constants as constants
+from FrameDrop.MainWindow import MainWindow
+from FrameDrop.DropWidget import DropWidget
 
 
 def load_settings(settings_file: Path, defaults: dict) -> dict:
@@ -55,11 +55,11 @@ def load_settings(settings_file: Path, defaults: dict) -> dict:
     settings.update({key: value for key, value in loaded.items() if key in defaults})
 
     allowed_values = {
-        "mode": ("images", "video"),
-        "image_format": ("png", "jpg", "webp"),
-        "video_format": ("mp4", "mov", "mkv", "avi"),
-        "video_codec": ("libx264", "libx265", "prores", "mjpeg"),
-        "res_preset": tuple(RES_PRESETS),
+        "mode": constants.ALLOWED_MODES,
+        "image_format": constants.OUTPUT_ALLOWED_IMAGE_FORMATS,
+        "video_format": constants.OUTPUT_ALLOWED_VIDEO_FORMATS,
+        "video_codec": constants.ALLOWED_VIDEO_CODECS,
+        "res_preset": constants.OUTPUT_ALLOWED_RESOLUTIONS,
     }
     for key, options in allowed_values.items():
         if settings[key] not in options:
@@ -217,14 +217,14 @@ def main():
         Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppConfigLocation))
         / "settings.json",
         {
-            "mode": "images",
-            "image_format": "png",
-            "image_prefix": "frame",
-            "video_format": "mp4",
-            "video_codec": "libx264",
+            "mode": constants.DEFAULT_MODE,
+            "image_format": constants.OUTPUT_DEFAULT_IMAGE_FORMAT,
+            "image_prefix": constants.OUTPUT_DEFAULT_IMAGE_PREFIX,
+            "video_format": constants.OUTPUT_DEFAULT_VIDEO_FORMAT,
+            "video_codec": constants.DEFAULT_VIDEO_CODEC,
             "keep_audio": True,
             "video_fps": 0,
-            "res_preset": "source",
+            "res_preset": constants.DEFAULT_RESOLUTION,
             "custom_width": 1920,
             "custom_height": 1080,
             "aspect_ratio": 1920 / 1080,
@@ -242,8 +242,8 @@ def main():
     tray = QSystemTrayIcon(create_tray_icon(), app)
     tray.setToolTip("Drop media onto the target. Drag to move it; click to stop an export.")
 
-    drop_zone = CircularTrayDropZone(tray, lambda: settings)
-    studio_win = MainStudioWindow(settings)
+    drop_zone = DropWidget(tray, lambda: settings)
+    studio_win = MainWindow(settings)
     saved_geometry = settings.get("window_geometry", "")
     if saved_geometry:
         try:
@@ -314,7 +314,7 @@ def main():
     vid_fmt_group = QActionGroup(menu)
     vid_fmt_group.setExclusive(True)
     vid_fmt_actions = {}
-    for vfmt in ("mp4", "mov", "mkv", "avi"):
+    for vfmt in constants.OUTPUT_ALLOWED_VIDEO_FORMATS:
         act = QAction(vfmt.upper(), vid_fmt_group)
         act.setCheckable(True)
         act.triggered.connect(lambda _c, vf=vfmt: (settings.update({"video_format": vf}), sync_all()))
@@ -325,7 +325,7 @@ def main():
     res_group = QActionGroup(menu)
     res_group.setExclusive(True)
     res_actions = {}
-    for preset in RES_PRESETS:
+    for preset in constants.OUTPUT_ALLOWED_RESOLUTIONS:
         act = QAction(preset, res_group)
         act.setCheckable(True)
         act.triggered.connect(lambda _c, p=preset: (settings.update({"res_preset": p}), sync_all()))

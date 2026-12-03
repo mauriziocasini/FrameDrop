@@ -11,10 +11,11 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtUiTools import QUiLoader
 
-from .ffmpeg_worker import RES_PRESETS, inspect_media_source
+import FrameDrop.constants as constants
+from FrameDrop.ffmpeg_worker import inspect_media_source
 
 
-class MainStudioWindow(QWidget):
+class MainWindow(QWidget):
     """Main window for configuring image-sequence and video exports."""
     settings_changed = Signal()
     file_submitted = Signal(str)
@@ -33,7 +34,7 @@ class MainStudioWindow(QWidget):
 
     def _build_ui(self):
         loader = QUiLoader()
-        self.ui = loader.load(os.path.join(os.path.dirname(__file__), "ui", "interface.ui"))
+        self.ui = loader.load(os.path.join(os.path.dirname(__file__), "ui", "MainWindow.ui"))
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)  # Remove margins if it's a tight title bar
@@ -50,13 +51,13 @@ class MainStudioWindow(QWidget):
         self.browse_dir_btn.clicked.connect(self._browse_folder)
         self.comboBoxOutputType.currentIndexChanged.connect(self._on_tab_changed)
 
-        self.img_format_combo.addItems(["png", "jpg", "webp"])
-        self.vid_format_combo.addItems(["mp4", "mov", "mkv", "avi"])
-        self.codec_combo.addItems(["libx264", "libx265", "prores", "mjpeg"])
+        self.img_format_combo.addItems(constants.OUTPUT_ALLOWED_IMAGE_FORMATS)
+        self.vid_format_combo.addItems(constants.OUTPUT_ALLOWED_VIDEO_FORMATS)
+        self.codec_combo.addItems(constants.ALLOWED_VIDEO_CODECS)
         self.keep_audio_chk.setChecked(True)
         self.fps_spin.setRange(0, 120)
         self.fps_spin.setSpecialValueText("Source")
-        self.res_preset_combo.addItems(list(RES_PRESETS))
+        self.res_preset_combo.addItems(constants.OUTPUT_ALLOWED_RESOLUTIONS)
         self.res_preset_combo.currentTextChanged.connect(self._toggle_custom_res)
 
         self.width_spin.setRange(16, 8192)
@@ -153,7 +154,7 @@ class MainStudioWindow(QWidget):
     def _apply_to_settings(self):
         if self._syncing_settings:
             return
-        self.settings["mode"] = "video" if self.comboBoxOutputType.currentIndex() == 1 else "images"
+        self.settings["mode"] = constants.ALLOWED_MODES[self.comboBoxOutputType.currentIndex()]
         self.settings["image_format"] = self.img_format_combo.currentText()
         self.settings["image_prefix"] = self.prefix_edit.text()
         self.settings["video_format"] = self.vid_format_combo.currentText()
@@ -172,12 +173,12 @@ class MainStudioWindow(QWidget):
     def sync_from_settings(self):
         self._syncing_settings = True
         self._syncing_aspect = True
-        self.comboBoxOutputType.setCurrentIndex(1 if self.settings.get("mode") == "video" else 0)
+        self.comboBoxOutputType.setCurrentIndex(constants.ALLOWED_MODES.index(self.settings.get("mode")))
         self.stackedWidget.setCurrentIndex(self.comboBoxOutputType.currentIndex())
-        self.img_format_combo.setCurrentText(self.settings.get("image_format", "png"))
-        self.prefix_edit.setText(self.settings.get("image_prefix", "frame"))
-        self.vid_format_combo.setCurrentText(self.settings.get("video_format", "mp4"))
-        self.codec_combo.setCurrentText(self.settings.get("video_codec", "libx264"))
+        self.img_format_combo.setCurrentText(self.settings.get("image_format", constants.OUTPUT_DEFAULT_IMAGE_FORMAT))
+        self.prefix_edit.setText(self.settings.get("image_prefix", constants.OUTPUT_DEFAULT_IMAGE_PREFIX))
+        self.vid_format_combo.setCurrentText(self.settings.get("video_format", constants.OUTPUT_DEFAULT_VIDEO_FORMAT))
+        self.codec_combo.setCurrentText(self.settings.get("video_codec", constants.DEFAULT_VIDEO_CODEC))
         self.keep_audio_chk.setChecked(bool(self.settings.get("keep_audio", True)))
         self.fps_spin.setValue(int(self.settings.get("video_fps", 0)))
 
@@ -186,7 +187,7 @@ class MainStudioWindow(QWidget):
         if "aspect_ratio" not in self.settings:
             self.settings["aspect_ratio"] = w / max(1, h)
 
-        preset = self.settings.get("res_preset", "source")
+        preset = self.settings.get("res_preset", constants.DEFAULT_RESOLUTION)
         self.res_preset_combo.setCurrentText(preset)
         self.width_spin.setValue(w)
         self.height_spin.setValue(h)

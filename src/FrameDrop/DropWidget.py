@@ -7,11 +7,13 @@ import os
 from PySide6.QtCore import Qt, Signal, QRectF, QTimer, QPoint, QPointF
 from PySide6.QtGui import QPainter, QPainterPath, QColor, QPen, QFont, QLinearGradient
 from PySide6.QtWidgets import QWidget, QSystemTrayIcon
-from .ffmpeg_worker import FFmpegProcessWorker, VIDEO_EXTENSIONS, list_sequence_images
-from .win_bars import get_sysbar_rect, get_systray_rect
+
+import FrameDrop.constants as constants
+from FrameDrop.ffmpeg_worker import FFmpegProcessWorker, list_sequence_images
+from FrameDrop.win_bars import get_sysbar_rect, get_systray_rect
 
 
-class CircularTrayDropZone(QWidget):
+class DropWidget(QWidget):
     """Widget circolare fissato sopra/sulla barra con anello di progresso e stop via click."""
     extraction_started = Signal(str)
     processing_state_changed = Signal(bool)
@@ -96,7 +98,7 @@ class CircularTrayDropZone(QWidget):
             return False
         if os.path.isdir(path):
             return len(list_sequence_images(path)) > 0
-        return os.path.isfile(path) and path.lower().endswith(VIDEO_EXTENSIONS)
+        return os.path.isfile(path) and path.lower().endswith(tuple(constants.INPUT_ALLOWED_VIDEO_FORMATS))
 
     def dragEnterEvent(self, event):
         if self._is_exporting:

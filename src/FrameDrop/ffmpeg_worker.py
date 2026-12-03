@@ -10,10 +10,7 @@ import shutil
 import tempfile
 import subprocess
 from PySide6.QtCore import QThread, Signal
-
-VIDEO_EXTENSIONS = ('.mp4', '.mov', '.avi', '.mkv', '.webm', '.flv', '.wmv')
-IMAGE_EXTENSIONS = ('.png', '.jpg', '.jpeg', '.webp', '.tif', '.tiff', '.bmp', '.exr')
-RES_PRESETS = ("source", "4K", "2K", "1080p", "720p", "75%", "50%", "25%", "custom")
+import FrameDrop.constants as constants
 
 
 def natural_sort_key(text: str):
@@ -26,7 +23,7 @@ def list_sequence_images(folder_path: str) -> list[str]:
         return []
     files = [
         f for f in os.listdir(folder_path)
-        if os.path.isfile(os.path.join(folder_path, f)) and f.lower().endswith(IMAGE_EXTENSIONS)
+        if os.path.isfile(os.path.join(folder_path, f)) and f.lower().endswith(constants.INPUT_ALLOWED_IMAGE_FORMATS)
     ]
     files.sort(key=natural_sort_key)
     return [os.path.join(folder_path, f) for f in files]
@@ -320,8 +317,8 @@ class FFmpegProcessWorker(QThread):
         seq_name = os.path.basename(norm_folder)
         trim_suffix = f"_{in_label}-{out_label}" if (raw_in > 0.0 or raw_out > 0.0) else ""
 
-        v_ext = self.cfg.get("video_format", "mp4").lower()
-        v_codec = self.cfg.get("video_codec", "libx264")
+        v_ext = self.cfg.get("video_format", constants.OUTPUT_DEFAULT_VIDEO_FORMAT).lower()
+        v_codec = self.cfg.get("video_codec", constants.DEFAULT_VIDEO_CODEC)
         out_path = os.path.join(parent_dir, f"{seq_name}{trim_suffix}_{res_tag}.{v_ext}")
 
         cmd = [
@@ -386,9 +383,9 @@ class FFmpegProcessWorker(QThread):
         if end_sec > start_sec:
             cmd += ["-t", f"{(end_sec - start_sec):.6f}"]
 
-        if mode == "video":
-            v_ext = self.cfg.get("video_format", "mp4").lower()
-            v_codec = self.cfg.get("video_codec", "libx264")
+        if mode == constants.OUTPUT_MODE_VIDEO:
+            v_ext = self.cfg.get("video_format", constants.OUTPUT_DEFAULT_VIDEO_FORMAT).lower()
+            v_codec = self.cfg.get("video_codec", constants.DEFAULT_VIDEO_CODEC)
             keep_audio = bool(self.cfg.get("keep_audio", True))
             out_path = os.path.join(base_dir, f"{video_name}{trim_suffix}_{res_tag}.{v_ext}")
 
@@ -402,10 +399,14 @@ class FFmpegProcessWorker(QThread):
             self._execute_ffmpeg(cmd, duration_us, estimated_total, out_path, image_ext=None)
 
         else:
-            img_fmt = self.cfg.get("image_format", "png").lower()
-            prefix = (self.cfg.get("image_prefix") or "frame").strip() or "frame"
+            img_fmt = self.cfg.get("image_format", constants.OUTPUT_DEFAULT_IMAGE_FORMAT).lower()
+            prefix = self.cfg.get("image_prefix", constants.OUTPUT_DEFAULT_IMAGE_PREFIX).strip() or constants.OUTPUT_DEFAULT_IMAGE_PREFIX
             output_dir = os.path.join(base_dir, f"{video_name}{trim_suffix}_frames")
             os.makedirs(output_dir, exist_ok=True)
+
+            prefix = prefix.format(
+                source_name=os.path.splitext(os.path.basename(self.input_path))[0]
+            )
 
             pattern = os.path.join(output_dir, f"{prefix}_%05d.{img_fmt}")
             if scale_vf:

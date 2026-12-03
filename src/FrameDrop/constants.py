@@ -1,0 +1,30 @@
+#!/usr/bin/env python
+# -*- coding:utf-8 -*-
+#
+# Maurizio Casini
+#
+
+# MODES
+OUTPUT_MODE_IMAGES = "images"
+OUTPUT_MODE_VIDEO = "video"
+ALLOWED_MODES = [OUTPUT_MODE_IMAGES, OUTPUT_MODE_VIDEO]
+DEFAULT_MODE = ALLOWED_MODES[0]
+
+# IMAGE FORMATS
+INPUT_ALLOWED_IMAGE_FORMATS = [".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp", ".exr"]
+OUTPUT_ALLOWED_IMAGE_FORMATS = ["png", "jpg", "webp"]
+OUTPUT_DEFAULT_IMAGE_FORMAT = OUTPUT_ALLOWED_IMAGE_FORMATS[0]
+OUTPUT_DEFAULT_IMAGE_PREFIX = "{source_name}"
+
+# VIDEO FORMATS
+INPUT_ALLOWED_VIDEO_FORMATS = [".mp4", ".mov", ".avi", ".mkv", ".webm", ".flv", ".wmv"]
+OUTPUT_ALLOWED_VIDEO_FORMATS = ["mp4", "mov", "mkv", "avi"]
+OUTPUT_DEFAULT_VIDEO_FORMAT = OUTPUT_ALLOWED_VIDEO_FORMATS[0]
+
+# VIDEO CODECS
+ALLOWED_VIDEO_CODECS = ["libx264", "libx265", "prores", "mjpeg"]
+DEFAULT_VIDEO_CODEC = ALLOWED_VIDEO_CODECS[0]
+
+# RESOLUTION
+OUTPUT_ALLOWED_RESOLUTIONS = ["source", "4K", "2K", "1080p", "720p", "75%", "50%", "25%", "custom"]
+DEFAULT_RESOLUTION = OUTPUT_ALLOWED_RESOLUTIONS[0]
